@@ -2,105 +2,142 @@
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Admin Login - India Business Today</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>India Business Today Admin</title>
 <style>
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #f1f8f2;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 100vh;
-}
-.login-box {
-  background: white;
-  width: 85%;
-  max-width: 380px;
-  padding: 25px;
-  border-radius: 15px;
-  box-shadow: 0 5px 20px #ccc;
-  text-align: center;
-}
-h1 { color: #d60000; }
-h3 { color: #087b36; }
-input {
-  width: 100%;
-  padding: 13px;
-  margin: 10px 0;
-  box-sizing: border-box;
-  border: 1px solid #ccc;
-  border-radius: 7px;
-}
-button {
-  width: 100%;
-  padding: 14px;
-  background: #087b36;
-  color: white;
-  border: none;
-  border-radius: 7px;
-  font-size: 17px;
-}
-#message { color: red; }
+body{font-family:Arial;background:#f4f4f4;margin:0;padding:20px}
+.box{background:white;padding:20px;border-radius:12px;max-width:600px;margin:20px auto}
+h1{color:#d60000;text-align:center}
+input,textarea,button{width:100%;padding:12px;margin:8px 0;box-sizing:border-box}
+button{background:#087b36;color:white;border:0;border-radius:6px;font-size:16px}
+.news{background:#fff;border:1px solid #ddd;padding:12px;margin:10px 0}
+#dashboard{display:none}
 </style>
 </head>
-
 <body>
 
-<div class="login-box">
+<div class="box" id="login">
 <h1>INDIA BUSINESS TODAY</h1>
-<h3>Admin Login 🔐</h3>happy jaat 
-
-<form id="loginForm">
-<input type="email" id="email"
-placeholder="Admin Email" required>
-
-<input type="password" id="password"
-placeholder="Password" required>
-
-<button type="submit">Login</button>
-</form>
-
+<h2>Admin Login</h2>
+<input id="email" type="email" placeholder="Admin Email">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
 <p id="message"></p>
+</div>
+
+<div class="box" id="dashboard">
+<h1>Admin Dashboard</h1>
+<button onclick="logout()">Logout</button>
+
+<h2>नई News जोड़ें</h2>
+<input id="title" placeholder="News Title">
+<textarea id="description" placeholder="News Description"></textarea>
+<input id="image" placeholder="Image URL (optional)">
+<button onclick="addNews()">News Publish करें</button>
+
+<h2>आपकी News</h2>
+<div id="newsList"></div>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
 <script>
-// Firebase Console से अपना वास्तविक config यहाँ डालें
 const firebaseConfig = {
-  apiKey: "AIzaSyCNQ5tDUBDDDyq4zR--AGRbL__ueKVzsxU",
-  authDomain: "india-business-today-7c22f.firebaseapp.com",
-  projectId: "india-business-today-7c22f",
-  storageBucket: "india-business-today-7c22f.firebasestorage.app",
-  messagingSenderId: "983137606123",
-  appId: "1:983137606123:web:6e4246eb5815c6b39421ae",
-   measurementId: "G-MLD6Y6DLR0"
+  apiKey: "अपनी_API_KEY",
+  authDomain: "अपना_AUTH_DOMAIN",
+  projectId: "अपना_PROJECT_ID",
+  appId: "अपना_APP_ID"
 };
-firebase.initializeApp(firebaseConfig);
+
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
+const db = firebase.firestore();
 
-document.getElementById("loginForm")
-.addEventListener("submit", async function(e) {
-  e.preventDefault();
+function login(){
+  const email=document.getElementById("email").value;
+  const password=document.getElementById("password").value;
 
-  const email = document.getElementById("email").value;
-  const password = document.getElementById("password").value;
-  const message = document.getElementById("message");
+  auth.signInWithEmailAndPassword(email,password)
+  .then(()=>{
+    document.getElementById("login").style.display="none";
+    document.getElementById("dashboard").style.display="block";
+    loadNews();
+  })
+  .catch(error=>{
+    document.getElementById("message").innerText=error.message;
+  });
+}
 
-  try {
-    await auth.signInWithEmailAndPassword(email, password);
-    message.style.color = "green";
-    message.innerText = "Login सफल! अगला चरण Admin Dashboard है।";
-  } catch(error) {
-    message.innerText = "Email या Password गलत है।";
+function logout(){
+  auth.signOut().then(()=>location.reload());
+}
+
+function addNews(){
+  const title=document.getElementById("title").value.trim();
+  const description=document.getElementById("description").value.trim();
+  const image=document.getElementById("image").value.trim();
+
+  if(!title || !description){
+    alert("Title और Description भरें");
+    return;
+  }
+
+  db.collection("news").add({
+    title:title,
+    description:description,
+    image:image,
+    createdAt:firebase.firestore.FieldValue.serverTimestamp()
+  }).then(()=>{
+    alert("News Publish हो गई!");
+    document.getElementById("title").value="";
+    document.getElementById("description").value="";
+    document.getElementById("image").value="";
+    loadNews();
+  }).catch(error=>alert(error.message));
+}
+
+function loadNews(){
+  db.collection("news").orderBy("createdAt","desc").get()
+  .then(snapshot=>{
+    const list=document.getElementById("newsList");
+    list.innerHTML="";
+    snapshot.forEach(doc=>{
+      const n=doc.data();
+      const div=document.createElement("div");
+      div.className="news";
+
+      const heading=document.createElement("h3");
+      heading.textContent=n.title || "";
+      const paragraph=document.createElement("p");
+      paragraph.textContent=n.description || "";
+
+      const del=document.createElement("button");
+      del.textContent="Delete";
+      del.onclick=()=>deleteNews(doc.id);
+
+      div.append(heading,paragraph,del);
+      list.appendChild(div);
+    });
+  }).catch(error=>alert(error.message));
+}
+
+function deleteNews(id){
+  if(confirm("क्या आप यह News हटाना चाहते हैं?")){
+    db.collection("news").doc(id).delete()
+    .then(loadNews)
+    .catch(error=>alert(error.message));
+  }
+}
+
+auth.onAuthStateChanged(user=>{
+  if(user && user.email==="rajkumarpoonia000@gmail.com"){
+    document.getElementById("login").style.display="none";
+    document.getElementById("dashboard").style.display="block";
+    loadNews();
   }
 });
 </script>
-
 </body>
 </html>
