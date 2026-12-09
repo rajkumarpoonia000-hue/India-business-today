@@ -368,6 +368,41 @@ function searchNews() {
 }
 
 </script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
+<script>
+const firebaseConfig = {
+  // यहाँ admin.html वाला पूरा असली Firebase Config डालें
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+db.collection("news")
+  .orderBy("createdAt", "desc")
+  .get()
+  .then(snapshot => {
+    const list = document.getElementById("newsList");
+    list.innerHTML = "";
+
+    snapshot.forEach(doc => {
+      const n = doc.data();
+
+      const div = document.createElement("div");
+      div.className = "news-item";
+
+      const heading = document.createElement("h3");
+      heading.textContent = n.title || "";
+
+      const paragraph = document.createElement("p");
+      paragraph.textContent = n.description || "";
+
+      div.append(heading, paragraph);
+      list.appendChild(div);
+    });
+  })
+  .catch(error => console.error("News Error:", error));
+</script>
 </body>
 </html>
