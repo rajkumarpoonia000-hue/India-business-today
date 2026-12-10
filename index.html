@@ -381,7 +381,7 @@ const firebaseConfig = {
   appId: "1:983137606123:web:6e4246eb5815c6b39421ae",
   measurementId: "G-MLD6Y6DLR0"
 };
-
+firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 
 db.collection("news")
