@@ -85,6 +85,7 @@ function logout(){
 function addNews(){
   const title=document.getElementById("title").value.trim();
   const description=document.getElementById("description").value.trim();
+  const category = document.getElementById("category").value;
   const image=document.getElementById("image").value.trim();
 
   if(!title || !description){
