@@ -96,7 +96,7 @@ function addNews(){
   db.collection("news").add({
     title:title,
     description:description,
-    image:image,
+    image:image,category: category,
     createdAt:firebase.firestore.FieldValue.serverTimestamp()
   }).then(()=>{
     alert("News Publish हो गई!");
